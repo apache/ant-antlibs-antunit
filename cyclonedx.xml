@@ -55,53 +55,21 @@ under the License.
         xmlns:unless="ant:unless"
         xmlns:cdx="antlib:org.apache.ant.cyclonedx">
       <component
-          name="${artifact.name}"
-          group="org.apache.ant"
-          version="${artifact.version}"
           description="Apache AntUnit"
           publisher="The Apache Software Foundation"
-          supplierIsManufacturer="true">
+          supplierIsManufacturer="true"
+          compositionAggregate="complete">
+        <cdx:ivyModule conf="default,provided" externalConf="provided">
+          <templateComponent refid="ant"/>
+          <templateComponent refid="ant-launcher"/>
+        </cdx:ivyModule>
         <file file="${jarname}"/>
         <supplier refid="ant-pmc"/>
         <license refid="apache-2"/>
         <externalReferenceSet refid="ant-common-refs"/>
         <externalReferenceSet refid="antlibs-common-ext-refs"/>
         <externalReferenceSet refid="antlib-ext-refs"/>
-        <dependency componentRef="ant"/>
-        <dependency componentRef="junit"/>
       </component>
-      <additionalComponent refid="ant"/>
-      <additionalComponent refid="ant-launcher"/>
-      <additionalComponent
-          id="junit"
-          name="junit"
-          group="junit"
-          version="4.13.2"
-          description="JUnit is a unit testing framework for Java, created by Erich Gamma and Kent Beck."
-          scope="optional"
-          publisher="JUnit">
-        <license licenseId="EPL-1.0">
-          <url url="http://www.eclipse.org/legal/epl-v10.html"/>
-        </license>
-        <externalReference
-            type="WEBSITE"
-            url="http://junit.org"/>
-        <dependency componentRef="hamcrest"/>
-      </additionalComponent>
-      <additionalComponent
-          id="hamcrest"
-          name="hamcrest-core"
-          group="org.hamcrest"
-          version="1.3"
-          description="Core API and libraries of hamcrest matcher framework."
-          scope="optional">
-        <license licenseId="BSD-3-Clause">
-          <url url="https://raw.githubusercontent.com/hamcrest/JavaHamcrest/master/LICENSE"/>
-        </license>
-        <externalReference
-            type="WEBSITE"
-            url="http://hamcrest.org/JavaHamcrest/"/>
-      </additionalComponent>
       <license refid="apache-2"/>
     </cdx:componentbom>
   </target>
@@ -109,49 +77,6 @@ under the License.
   <target name="after-dist"
           depends="define-cyclonedx-components"
           if="can.use.cyclonedx">
-    <macrodef name="distributionbom" backtrace="false">
-      <attribute name="version"/>
-      <attribute name="archiveName"/>
-      <attribute name="archiveUrl"/>
-      <attribute name="archiveLocation" default=""/>
-      <attribute name="outputDirectory"/>
-      <attribute name="description"/>
-      <attribute name="publisher"/>
-      <attribute name="componentType" default="file"/>
-      <attribute name="format" default="all"/>
-      <attribute name="useComponentManufacturer" default="true"/>
-      <attribute name="useComponentSupplier" default="true"/>
-      <attribute name="supplierIsManufacturer" default="true"/>
-      <element name="archiveContent"/>
-      <element name="componentChildren" optional="true"/>
-      <element name="additionalBomContent" optional="true"/>
-      <sequential
-        xmlns:cdx="antlib:org.apache.ant.cyclonedx">
-        <cdx:componentbom
-            bomName="@{archiveName}.cdx"
-            outputdirectory="@{outputDirectory}"
-            format="@{format}"
-            useComponentManufacturer="@{useComponentManufacturer}"
-            useComponentSupplier="@{useComponentSupplier}">
-          <component
-              version="@{version}"
-              purl="@{archiveUrl}"
-              name="@{archiveUrl}"
-              description="@{description}"
-              publisher="@{publisher}"
-              type="@{componentType}"
-              supplierIsManufacturer="@{supplierIsManufacturer}">
-            <file file="@{archiveLocation}"
-                  unless:blank="@{archiveLocation}" xmlns:unless="ant:unless"/>
-            <componentChildren/>
-          </component>
-          <pureFileComponents>
-            <archiveContent/>
-          </pureFileComponents>
-          <additionalBomContent/>
-        </cdx:componentbom>
-      </sequential>
-    </macrodef>
     <macrodef name="create-tarball-bom">
       <attribute name="distdir"/>
       <attribute name="distbase"/>
@@ -161,23 +86,23 @@ under the License.
       <attribute name="ext"/>
       <element name="moreComponentChildren" implicit="true" optional="true"/>
       <sequential>
-        <distributionbom
+        <cdx:archivebom
             outputdirectory="@{distbase}"
-            version="${artifact.version}"
-            archiveName="${dist.name}-@{binsrc}.@{ext}"
-            archiveUrl="https://archive.apache.org/dist/ant/antlibs/antunit/@{subdir}/${dist.name}-@{binsrc}.@{ext}"
+            archiveVersion="${artifact.version}"
+            bomName="${dist.name}-@{binsrc}.@{ext}.cdx"
+            purl="https://archive.apache.org/dist/ant/antlibs/antunit/@{subdir}/${dist.name}-@{binsrc}.@{ext}"
             archiveLocation="@{distbase}/${dist.name}-@{binsrc}.@{ext}"
             description="Apache AntUnit @{binarysource}"
             publisher="The Apache Software Foundation"
             xmlns:cdx="antlib:org.apache.ant.cyclonedx">
-          <componentChildren>
+          <additionalComponentChildren>
             <supplier refid="ant-pmc"/>
             <license refid="apache-2"/>
             <externalReferenceSet refid="ant-common-refs"/>
             <externalReferenceSet refid="antlibs-common-ext-refs"/>
             <externalReferenceSet refid="antlib-ext-refs"/>
             <moreComponentChildren/>
-          </componentChildren>
+          </additionalComponentChildren>
           <archiveContent>
             <fileset dir="@{distdir}/..">
               <include name="${dist.name}/**"/>
@@ -186,7 +111,7 @@ under the License.
           <additionalBomContent>
             <license refid="apache-2"/>
           </additionalBomContent>
-        </distributionbom>
+        </cdx:archivebom>
       </sequential>
     </macrodef>
     <macrodef name="create-tarball-boms">
@@ -237,7 +162,9 @@ under the License.
         binarysource="Source Distribution"/>
   </target>
 
-  <target name="bin-sboms" depends="after-dist" if="can.use.cyclonedx">
+  <target name="bin-sboms" depends="after-dist"
+          xmlns:cdx="antlib:org.apache.ant.cyclonedx"
+          if="can.use.cyclonedx">
     <create-tarball-boms
         distdir="${bin.dist.dir}"
         distbase="${dist.base}"
@@ -245,9 +172,9 @@ under the License.
         binsrc="bin"
         binarysource="Binary Distribution">
       <component>
-        <sbomLink>
+        <cdx:sbomLink createBomExternalReference="false">
           <file file="${bin.dist.dir}/${artifact.stub}.cdx.json"/>
-        </sbomLink>
+        </cdx:sbomLink>
         <file file="${bin.dist.dir}/${artifact.stub}.jar"/>
       </component>
     </create-tarball-boms>
