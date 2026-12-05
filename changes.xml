@@ -28,6 +28,7 @@
           description CDATA #IMPLIED>
 <!ATTLIST action
           issue CDATA #IMPLIED
+          githubPr CDATA #IMPLIED
           type (add|fix|remove|update) #REQUIRED
           breaks-bwc (true|false) #IMPLIED>
 ]
